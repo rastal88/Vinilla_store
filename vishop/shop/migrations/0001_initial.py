@@ -32,7 +32,7 @@ class Migration(migrations.Migration):
                 ('name', models.CharField(db_index=True, max_length=200)),
                 ('name_album', models.CharField(db_index=True, max_length=200)),
                 ('slug', models.SlugField(max_length=200)),
-                ('image', models.ImageField(blank=True, upload_to='products/%Y/%m/%d')),
+                ('image', models.ImageField(blank=True, upload_to='photos/%Y/%m/%d/')),
                 ('style_album', models.CharField(db_index=True, max_length=200)),
                 ('label', models.TextField(blank=True)),
                 ('description', models.TextField(blank=True)),
@@ -46,7 +46,6 @@ class Migration(migrations.Migration):
             ],
             options={
                 'ordering': ('name',),
-                'index_together': {('id', 'slug')},
             },
         ),
     ]
