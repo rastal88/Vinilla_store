@@ -4,12 +4,14 @@
 <h1>{{title}}</h1>
 
 <ul>
-    {% for p in cats %}
+    {% for release in releases %}
     <li>
-        <h2>{{p.name}}</h2>
-        {{p.name_album}}</p>
+        <h2>{{ release.artist.name }}</h2>
+        {{ release.title }}{% if release.year %}, {{ release.year }}{% endif %}
         <hr>
     </li>
+    {% empty %}
+    <li>Пока ничего нет.</li>
     {% endfor %}
 </ul>
 

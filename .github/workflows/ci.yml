@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: vinyl
+          POSTGRES_USER: vinyl
+          POSTGRES_PASSWORD: vinyl
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U vinyl -d vinyl"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      SECRET_KEY: ci-secret
+      DEBUG: "False"
+      DATABASE_NAME: vinyl
+      DATABASE_USER: vinyl
+      DATABASE_PASSWORD: vinyl
+      DATABASE_HOST: 127.0.0.1
+      DATABASE_PORT: 5432
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Lint
+        run: ruff check .
+
+      - name: Tests
+        run: python vishop/manage.py test
