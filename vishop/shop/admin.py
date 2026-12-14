@@ -29,7 +29,15 @@ class StoreAdmin(admin.ModelAdmin):
 
 @admin.register(Offer)
 class OfferAdmin(admin.ModelAdmin):
-    list_display = ("release", "store", "price", "currency", "in_stock", "last_seen_at")
+    list_display = (
+        "release",
+        "store",
+        "price",
+        "currency",
+        "condition",
+        "in_stock",
+        "last_seen_at",
+    )
     list_filter = ("store", "currency", "in_stock")
     search_fields = ("release__title", "release__artist__name", "url", "external_id")
     autocomplete_fields = ("release", "store")

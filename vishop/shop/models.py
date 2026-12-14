@@ -94,6 +94,7 @@ class Offer(models.Model):
     price = models.DecimalField("цена", max_digits=10, decimal_places=2)
     currency = models.CharField("валюта", max_length=3, default="RUB")
     in_stock = models.BooleanField("в наличии", default=True)
+    condition = models.CharField("состояние", max_length=100, blank=True)
     last_seen_at = models.DateTimeField("видели", default=timezone.now)
     created = models.DateTimeField("создано", auto_now_add=True)
     updated = models.DateTimeField("обновлено", auto_now=True)

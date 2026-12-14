@@ -1,7 +1,7 @@
 from django.db import IntegrityError, transaction
 from django.test import TestCase
 
-from .models import Artist, Offer, PriceHistory, Release, Store
+from shop.models import Artist, Offer, PriceHistory, Release, Store
 
 
 class CatalogModelsTests(TestCase):
