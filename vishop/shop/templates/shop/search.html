@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ title }}</title>
+    <style>
+        :root { color-scheme: light; }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            color: #1f2328;
+            background: #f6f7f9;
+        }
+        main { max-width: 880px; margin: 0 auto; padding: 32px 16px 64px; }
+        h1 { margin: 0 0 8px; font-size: 28px; }
+        .lead { margin: 0 0 24px; color: #57606a; }
+        .filters {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1.4fr auto;
+            gap: 12px;
+            align-items: end;
+            background: #fff;
+            border: 1px solid #d0d7de;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+        .field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #57606a; }
+        .field input, .field select {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid #d0d7de;
+            border-radius: 6px;
+            font-size: 14px;
+            background: #fff;
+        }
+        button {
+            padding: 9px 18px;
+            border: 0;
+            border-radius: 6px;
+            background: #0969da;
+            color: #fff;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        button:hover { background: #0550ae; }
+        .errors, .errorlist { color: #cf222e; font-size: 14px; }
+        .count { color: #57606a; font-size: 14px; margin: 0 0 12px; }
+        .release {
+            background: #fff;
+            border: 1px solid #d0d7de;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 12px;
+        }
+        .release h2 { margin: 0 0 4px; font-size: 18px; }
+        .meta { margin: 0 0 10px; color: #57606a; font-size: 13px; }
+        .offers { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+        .offers li { display: flex; flex-wrap: wrap; gap: 10px; align-items: baseline; font-size: 14px; }
+        .price { font-weight: 600; }
+        .condition { color: #57606a; font-size: 13px; }
+        .offers a { color: #0969da; text-decoration: none; }
+        .offers a:hover { text-decoration: underline; }
+        .empty { color: #57606a; }
+        .pagination { display: flex; gap: 16px; align-items: center; justify-content: center; margin-top: 24px; font-size: 14px; }
+        .pagination a { color: #0969da; text-decoration: none; }
+        @media (max-width: 720px) {
+            .filters { grid-template-columns: 1fr 1fr; }
+            .filters .wide { grid-column: 1 / -1; }
+            .filters button { grid-column: 1 / -1; }
+        }
+    </style>
+</head>
+<body>
+<main>
+    <header>
+        <h1>Поиск пластинок</h1>
+        <p class="lead">Собираем предложения российских магазинов в одном месте.</p>
+    </header>
+
+    <form method="get" class="filters">
+        <div class="field wide">
+            {{ form.q.label_tag }}
+            {{ form.q }}
+        </div>
+        <div class="field">
+            {{ form.min_price.label_tag }}
+            {{ form.min_price }}
+        </div>
+        <div class="field">
+            {{ form.max_price.label_tag }}
+            {{ form.max_price }}
+        </div>
+        <div class="field">
+            {{ form.sort.label_tag }}
+            {{ form.sort }}
+        </div>
+        <button type="submit">Найти</button>
+    </form>
+
+    {% if form.errors %}
+        <div class="errors">{{ form.errors }}</div>
+    {% endif %}
+
+    <p class="count">Найдено: {{ page_obj.paginator.count }}</p>
+
+    {% for release in page_obj %}
+        <article class="release">
+            <h2>{{ release.artist.name }} — {{ release.title }}</h2>
+            <p class="meta">
+                {% if release.year %}{{ release.year }}{% endif %}
+                {% if release.label %} · {{ release.label }}{% endif %}
+                {% if release.format %} · {{ release.format }}{% endif %}
+            </p>
+            <ul class="offers">
+                {% for offer in release.active_offers %}
+                    <li>
+                        <span class="price">{{ offer.price }} {{ offer.currency }}</span>
+                        <a href="{{ offer.url }}" target="_blank" rel="noopener noreferrer">{{ offer.store.name }}</a>
+                        {% if offer.condition %}<span class="condition">{{ offer.condition }}</span>{% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        </article>
+    {% empty %}
+        <p class="empty">Ничего не найдено. Попробуйте изменить запрос или цену.</p>
+    {% endfor %}
+
+    {% if page_obj.has_other_pages %}
+        <nav class="pagination">
+            {% if page_obj.has_previous %}
+                <a href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.previous_page_number }}">← Назад</a>
+            {% endif %}
+            <span>Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}</span>
+            {% if page_obj.has_next %}
+                <a href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.next_page_number }}">Вперёд →</a>
+            {% endif %}
+        </nav>
+    {% endif %}
+</main>
+</body>
+</html>

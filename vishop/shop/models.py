@@ -64,6 +64,7 @@ class Store(models.Model):
     )
     base_url = models.URLField("сайт", max_length=500)
     is_active = models.BooleanField("включён", default=True)
+    sync_cursor = models.PositiveIntegerField("позиция в sitemap", default=0)
     created = models.DateTimeField("создан", auto_now_add=True)
     updated = models.DateTimeField("обновлён", auto_now=True)
 
@@ -108,10 +109,14 @@ class Offer(models.Model):
                 fields=("store", "url"),
                 name="unique_offer_store_url",
             ),
+            models.UniqueConstraint(
+                fields=("store", "external_id"),
+                condition=~models.Q(external_id=""),
+                name="unique_offer_store_external_id",
+            ),
         ]
         indexes = [
             models.Index(fields=("release", "in_stock", "price")),
-            models.Index(fields=("store", "external_id")),
             models.Index(fields=("store", "last_seen_at")),
         ]
 

@@ -21,10 +21,11 @@ class ReleaseAdmin(admin.ModelAdmin):
 
 @admin.register(Store)
 class StoreAdmin(admin.ModelAdmin):
-    list_display = ("name", "slug", "country", "is_active")
+    list_display = ("name", "slug", "country", "is_active", "sync_cursor")
     list_filter = ("country", "is_active")
     search_fields = ("name", "slug")
     prepopulated_fields = {"slug": ("name",)}
+    readonly_fields = ("sync_cursor",)
 
 
 @admin.register(Offer)

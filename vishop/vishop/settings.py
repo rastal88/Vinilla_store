@@ -13,6 +13,7 @@ import os
 from pathlib import Path
 
 import environ
+from celery.schedules import crontab
 
 env = environ.Env()
 
@@ -139,3 +140,24 @@ MEDIA_URL = '/media/'
 
 STATIC_ROOT = os.path.join(BASE_DIR, 'static')
 STATICFILES_DIRS = []
+
+
+# Celery
+
+REDIS_URL = env("REDIS_URL", default="redis://127.0.0.1:6379/0")
+CELERY_BROKER_URL = REDIS_URL
+CELERY_RESULT_BACKEND = REDIS_URL
+CELERY_TASK_IGNORE_RESULT = True
+CELERY_TIMEZONE = TIME_ZONE
+CELERY_BEAT_SCHEDULE = {
+    "update-stores": {
+        "task": "shop.tasks.update_all_stores",
+        "schedule": crontab(hour=3, minute=0),
+    },
+}
+
+
+# Parsers
+
+PARSER_REQUEST_DELAY = env.float("PARSER_REQUEST_DELAY", default=1.0)
+PARSER_MAX_PRODUCTS = env.int("PARSER_MAX_PRODUCTS", default=200)

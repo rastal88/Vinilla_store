@@ -3,3 +3,6 @@ django-environ==0.14.0
 psycopg2-binary==2.9.13
 Pillow==12.3.0
 beautifulsoup4==4.15.0
+celery[redis]==5.7.0
+redis==7.4.1
+httpx==0.29.0
