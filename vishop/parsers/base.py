@@ -28,7 +28,7 @@ class BaseParser(ABC):
     def parse_product(self, html: str, url: str) -> ParsedOffer:
         raise NotImplementedError
 
-    def parse_sitemap(self, xml: str) -> list[str]:
+    def parse_sitemap_locations(self, xml: str) -> list[str]:
         root = ElementTree.fromstring(xml)
         namespace = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
         return [
@@ -36,3 +36,10 @@ class BaseParser(ABC):
             for element in root.findall(".//sm:loc", namespace)
             if element.text and element.text.strip()
         ]
+
+    def is_sitemap_index(self, xml: str) -> bool:
+        root = ElementTree.fromstring(xml)
+        return root.tag.endswith("sitemapindex")
+
+    def parse_sitemap(self, xml: str) -> list[str]:
+        return self.parse_sitemap_locations(xml)

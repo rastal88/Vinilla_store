@@ -43,9 +43,7 @@ def search_releases(query="", *, country="RU", min_price=None, max_price=None, s
             )
         else:
             for term in query.split():
-                releases = releases.filter(
-                    Q(artist__name__icontains=term) | Q(title__icontains=term)
-                )
+                releases = releases.filter(Q(artist__name__icontains=term) | Q(title__icontains=term))
 
     if sort == "price_asc":
         releases = releases.order_by("min_price", "artist__name", "title")
@@ -66,6 +64,4 @@ def search_releases(query="", *, country="RU", min_price=None, max_price=None, s
     if max_price is not None:
         offers = offers.filter(price__lte=max_price)
 
-    return releases.prefetch_related(
-        Prefetch("offers", queryset=offers, to_attr="active_offers")
-    )
+    return releases.prefetch_related(Prefetch("offers", queryset=offers, to_attr="active_offers"))

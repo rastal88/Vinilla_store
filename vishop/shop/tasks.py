@@ -16,18 +16,25 @@ USER_AGENT = "VinylSearchBot/0.1"
 
 
 def _http_client() -> httpx.Client:
-    return httpx.Client(
-        timeout=20,
-        follow_redirects=True,
-        headers={"User-Agent": USER_AGENT},
-    )
+    return httpx.Client(timeout=20, follow_redirects=True, headers={"User-Agent": USER_AGENT})
 
 
-@shared_task(
-    autoretry_for=(httpx.HTTPError,),
-    retry_backoff=60,
-    retry_kwargs={"max_retries": 3},
-)
+def _fetch_sitemap_urls(client, parser, sitemap_url: str) -> list[str]:
+    response = client.get(sitemap_url)
+    response.raise_for_status()
+
+    if not parser.is_sitemap_index(response.text):
+        return parser.parse_sitemap(response.text)
+
+    urls = []
+    for location in parser.parse_sitemap_locations(response.text):
+        child = client.get(location)
+        child.raise_for_status()
+        urls.extend(parser.parse_sitemap(child.text))
+    return urls
+
+
+@shared_task(autoretry_for=(httpx.HTTPError,), retry_backoff=60,  retry_kwargs={"max_retries": 3})
 def update_store(store_slug: str) -> dict:
     store = Store.objects.filter(slug=store_slug, is_active=True).first()
     if store is None:
@@ -45,9 +52,7 @@ def update_store(store_slug: str) -> dict:
     }
 
     with _http_client() as client:
-        response = client.get(urljoin(store.base_url, "/sitemap.xml"))
-        response.raise_for_status()
-        all_urls = parser.parse_sitemap(response.text)
+        all_urls = _fetch_sitemap_urls(client, parser, urljoin(store.base_url, "/sitemap.xml"))
         stats["products"] = len(all_urls)
 
         limit = settings.PARSER_MAX_PRODUCTS

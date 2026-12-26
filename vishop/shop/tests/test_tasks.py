@@ -1,3 +1,4 @@
+from decimal import Decimal
 from pathlib import Path
 from unittest.mock import patch
 
@@ -32,6 +33,20 @@ class FakeClient:
         if url.endswith("/sitemap.xml"):
             return FakeResponse(self.sitemap)
         return FakeResponse(self.product)
+
+
+class UrlFakeClient:
+    def __init__(self, pages: dict[str, str]):
+        self.pages = pages
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def get(self, url: str) -> FakeResponse:
+        return FakeResponse(self.pages[url])
 
 
 def fake_client(sitemap: str, product: str):
@@ -81,6 +96,32 @@ class UpdateStoreTaskTests(TestCase):
             update_store.run("recordsale")
         self.store.refresh_from_db()
         self.assertEqual(self.store.sync_cursor, 0)
+
+    def test_plastinki_sitemap_index(self):
+        store = Store.objects.create(
+            name="Plastinki",
+            slug="plastinki",
+            country="RU",
+            base_url="https://plastinki.ru",
+        )
+        product_url = "https://plastinki.ru/catalog/vinil/10-cc-0805520240147/"
+        pages = {
+            "https://plastinki.ru/sitemap.xml": (
+                FIXTURES / "plastinki_sitemap_index.xml"
+            ).read_text(encoding="utf-8"),
+            "https://plastinki.ru/sitemap-1.xml": (
+                FIXTURES / "plastinki_sitemap.xml"
+            ).read_text(encoding="utf-8"),
+            product_url: (FIXTURES / "plastinki_vinyl.html").read_text(encoding="utf-8"),
+        }
+
+        with patch("shop.tasks._http_client", lambda: UrlFakeClient(pages)):
+            stats = update_store.run("plastinki")
+
+        self.assertEqual(stats["saved"], 1)
+        offer = Offer.objects.get(store=store)
+        self.assertEqual(offer.release.title, "The Original Soundtrack")
+        self.assertEqual(offer.price, Decimal("5129.0"))
 
     def test_unknown_store_is_skipped(self):
         stats = update_store.run("unknown")
