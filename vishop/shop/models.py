@@ -30,6 +30,7 @@ class Release(models.Model):
     label = models.CharField("лейбл", max_length=255, blank=True)
     format = models.CharField("формат", max_length=100, blank=True)
     discogs_id = models.PositiveIntegerField("ID на Discogs", null=True, blank=True, unique=True)
+    discogs_checked_at = models.DateTimeField("проверен в Discogs", null=True, blank=True)
     created = models.DateTimeField("создан", auto_now_add=True)
     updated = models.DateTimeField("обновлён", auto_now=True)
 

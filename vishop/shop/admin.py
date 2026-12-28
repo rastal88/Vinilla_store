@@ -12,7 +12,7 @@ class ArtistAdmin(admin.ModelAdmin):
 
 @admin.register(Release)
 class ReleaseAdmin(admin.ModelAdmin):
-    list_display = ("title", "artist", "year", "label", "format")
+    list_display = ("title", "artist", "year", "discogs_id", "label", "format")
     list_filter = ("year", "format")
     search_fields = ("title", "artist__name", "label")
     autocomplete_fields = ("artist",)

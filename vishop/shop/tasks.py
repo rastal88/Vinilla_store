@@ -5,14 +5,17 @@ from urllib.parse import urljoin
 import httpx
 from celery import shared_task
 from django.conf import settings
+from django.db.models import F
 from parsers.registry import get_parser
 
-from .models import Store
+from .discogs import mark_checked, match_discogs_id, merge_release
+from .models import Release, Store
 from .updating import deactivate_missing_offers, update_offer
 
 logger = logging.getLogger(__name__)
 
 USER_AGENT = "VinylSearchBot/0.1"
+DISCOGS_SEARCH_URL = "https://api.discogs.com/database/search"
 
 
 def _http_client() -> httpx.Client:
@@ -34,7 +37,11 @@ def _fetch_sitemap_urls(client, parser, sitemap_url: str) -> list[str]:
     return urls
 
 
-@shared_task(autoretry_for=(httpx.HTTPError,), retry_backoff=60,  retry_kwargs={"max_retries": 3})
+@shared_task(
+    autoretry_for=(httpx.HTTPError,),
+    retry_backoff=60,
+    retry_kwargs={"max_retries": 3},
+)
 def update_store(store_slug: str) -> dict:
     store = Store.objects.filter(slug=store_slug, is_active=True).first()
     if store is None:
@@ -96,3 +103,72 @@ def update_all_stores() -> dict:
     for slug in slugs:
         update_store.delay(slug)
     return {"queued": len(slugs)}
+
+
+def _discogs_client() -> httpx.Client:
+    return httpx.Client(
+        timeout=20,
+        follow_redirects=True,
+        headers={
+            "User-Agent": USER_AGENT,
+            "Authorization": f"Discogs token={settings.DISCOGS_TOKEN}",
+        },
+    )
+
+
+@shared_task
+def merge_releases() -> dict:
+    if not settings.DISCOGS_TOKEN:
+        logger.warning("DISCOGS_TOKEN is not set")
+        return {"status": "skipped"}
+
+    limit = settings.DISCOGS_MAX_RELEASES
+    releases = list(
+        Release.objects.filter(discogs_id__isnull=True)
+        .select_related("artist")
+        .order_by(F("discogs_checked_at").asc(nulls_first=True), "id")[:limit]
+    )
+    stats = {"checked": 0, "matched": 0, "merged": 0, "errors": 0}
+    if not releases:
+        return stats
+
+    with _discogs_client() as client:
+        for release in releases:
+            original_pk = release.pk
+            try:
+                response = client.get(
+                    DISCOGS_SEARCH_URL,
+                    params={
+                        "artist": release.artist.name,
+                        "release_title": release.title,
+                        "type": "release",
+                        "per_page": 10,
+                    },
+                )
+                response.raise_for_status()
+                results = response.json().get("results", [])
+            except Exception:
+                logger.exception("Discogs search failed for release %s", release.pk)
+                stats["errors"] += 1
+                continue
+            finally:
+                if settings.DISCOGS_REQUEST_DELAY:
+                    time.sleep(settings.DISCOGS_REQUEST_DELAY)
+
+            stats["checked"] += 1
+            discogs_id = match_discogs_id(
+                release.artist.name,
+                release.title,
+                results,
+                release.year,
+            )
+            if discogs_id is None:
+                mark_checked(release)
+                continue
+
+            stats["matched"] += 1
+            target = merge_release(release, discogs_id)
+            if target.pk != original_pk:
+                stats["merged"] += 1
+
+    return stats

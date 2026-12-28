@@ -115,9 +115,18 @@ CELERY_BEAT_SCHEDULE = {
         "task": "shop.tasks.update_all_stores",
         "schedule": crontab(hour=3, minute=0),
     },
+    "merge-releases": {
+        "task": "shop.tasks.merge_releases",
+        "schedule": crontab(hour=4, minute=0),
+    },
 }
 
 
 # Parsers
 PARSER_REQUEST_DELAY = env.float("PARSER_REQUEST_DELAY", default=1.0)
 PARSER_MAX_PRODUCTS = env.int("PARSER_MAX_PRODUCTS", default=200)
+
+# Discogs
+DISCOGS_TOKEN = env("DISCOGS_TOKEN", default="")
+DISCOGS_REQUEST_DELAY = env.float("DISCOGS_REQUEST_DELAY", default=1.0)
+DISCOGS_MAX_RELEASES = env.int("DISCOGS_MAX_RELEASES", default=50)

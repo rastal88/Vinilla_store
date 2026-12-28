@@ -18,14 +18,25 @@ def update_offer(store, parsed: ParsedOffer) -> Offer | None:
     if not is_vinyl(parsed.format):
         return None
 
-    artist = _get_or_create_artist(parsed.artist)
-    release = _get_or_create_release(artist, parsed)
-
     offer = None
     if parsed.external_id:
-        offer = Offer.objects.filter(store=store, external_id=parsed.external_id).first()
+        offer = (
+            Offer.objects.select_related("release")
+            .filter(store=store, external_id=parsed.external_id)
+            .first()
+        )
     if offer is None:
-        offer = Offer.objects.filter(store=store, url=parsed.url).first()
+        offer = (
+            Offer.objects.select_related("release")
+            .filter(store=store, url=parsed.url)
+            .first()
+        )
+
+    if offer is not None and offer.release.discogs_id:
+        release = offer.release
+    else:
+        artist = _get_or_create_artist(parsed.artist)
+        release = _get_or_create_release(artist, parsed)
 
     now = timezone.now()
 

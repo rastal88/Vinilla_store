@@ -43,7 +43,9 @@ def search_releases(query="", *, country="RU", min_price=None, max_price=None, s
             )
         else:
             for term in query.split():
-                releases = releases.filter(Q(artist__name__icontains=term) | Q(title__icontains=term))
+                releases = releases.filter(
+                    Q(artist__name__icontains=term) | Q(title__icontains=term)
+                )
 
     if sort == "price_asc":
         releases = releases.order_by("min_price", "artist__name", "title")

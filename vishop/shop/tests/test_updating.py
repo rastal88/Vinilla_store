@@ -3,7 +3,7 @@ from decimal import Decimal
 from django.test import TestCase
 from parsers.base import ParsedOffer
 
-from shop.models import Offer, PriceHistory, Store
+from shop.models import Offer, PriceHistory, Release, Store
 from shop.updating import deactivate_missing_offers, is_vinyl, update_offer
 
 
@@ -89,6 +89,20 @@ class UpdateOfferTests(TestCase):
         self.assertEqual(Offer.objects.count(), 1)
         self.assertEqual(offer.url, "https://recordsale.ru/product/25625662-classical-masterpieces-2")
         self.assertEqual(PriceHistory.objects.count(), 1)
+
+    def test_keeps_merged_release_on_update(self):
+        offer = update_offer(self.store, self.parsed())
+        release = offer.release
+        release.discogs_id = 13814
+        release.save(update_fields=["discogs_id"])
+
+        updated = update_offer(
+            self.store,
+            self.parsed(title="Classical Masterpieces (Reissue)"),
+        )
+
+        self.assertEqual(updated.release_id, release.pk)
+        self.assertEqual(Release.objects.count(), 1)
 
     def test_deactivate_missing_offers(self):
         first = update_offer(self.store, self.parsed())
